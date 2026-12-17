@@ -1,0 +1,48 @@
+{% extends 'base.html' %}
+{% load estate_tags %}
+{% block title %}{{ c.number }}{% endblock %}
+{% block content %}
+<h1>Договор аренды {{ c.number }}</h1>
+<table class="info">
+    <tr><th>Объект</th><td><a href="{{ c.listing.get_absolute_url }}">{{ prop.address }}</a>, {{ prop.district }}, {{ prop.area }} м²</td></tr>
+    <tr><th>Арендодатель</th><td><a href="{{ c.owner.get_absolute_url }}">{{ c.owner.full_name }}</a>, тел. {{ c.owner.phone }}</td></tr>
+    <tr><th>Арендатор</th><td><a href="{{ c.tenant.get_absolute_url }}">{{ c.tenant.full_name }}</a>, тел. {{ c.tenant.phone }}</td></tr>
+    <tr><th>Период</th><td>{{ c.start_date|date:"d.m.Y" }} – {{ c.end_date|date:"d.m.Y" }} ({{ c.term_months }} мес.){% if c.days_left is not None %}, осталось {{ c.days_left }} дн.{% endif %}</td></tr>
+    <tr><th>Плата в месяц</th><td>{{ c.monthly_price|money }} (всего за срок {{ c.total_rent|money }})</td></tr>
+    <tr><th>Залог</th><td>{{ c.deposit|money }}</td></tr>
+    <tr><th>Статус</th><td class="status-{{ c.status }}">{{ c.get_status_display }}</td></tr>
+    {% if c.signed_at %}<tr><th>Подписан</th><td>{{ c.signed_at|date:"d.m.Y H:i" }}</td></tr>{% endif %}
+    {% if c.termination_reason %}<tr><th>Причина расторжения</th><td>{{ c.termination_reason }}</td></tr>{% endif %}
+    <tr><th>Заявка</th><td><a href="{{ c.application.get_absolute_url }}">№{{ c.application.pk }}</a></td></tr>
+</table>
+
+{% if c.status == 'pending' %}
+    {% if is_tenant %}
+    <form method="post" action="{% url 'estate:contract_sign' c.pk %}">{% csrf_token %}<button type="submit" onclick="return confirm('Подписать договор? Будет сформирован график платежей.')">Подписать договор</button></form>
+    {% endif %}
+    <form method="post" action="{% url 'estate:contract_cancel' c.pk %}">{% csrf_token %}<button type="submit">Отменить договор</button></form>
+{% endif %}
+
+{% if c.status == 'active' %}
+<form class="filter" method="post" action="{% url 'estate:contract_terminate' c.pk %}">{% csrf_token %}
+    <p>{{ reason_form.comment.label_tag }} {{ reason_form.comment }}</p><button type="submit" onclick="return confirm('Расторгнуть договор?')">Расторгнуть досрочно</button></form>
+{% endif %}
+
+<h2>Платежи</h2>
+<p>Начислено: {{ balance.charged|default_if_none:0|money }}, оплачено: {{ balance.paid|default_if_none:0|money }}, пеня уплачена: {{ balance.penalty|default_if_none:0|money }},
+долг: <b>{{ balance.debt|default_if_none:0|money }}</b>{% if balance.overdue_count %} (просрочено платежей: {{ balance.overdue_count }}){% endif %}.</p>
+<table>
+    <tr><th>Срок оплаты</th><th>Вид</th><th>Сумма</th><th>Пеня</th><th>Статус</th><th>Оплачен</th>{% if is_owner %}<th>Действие</th>{% endif %}</tr>
+    {% for p in payments %}
+    <tr><td>{{ p.due_date|date:"d.m.Y" }}</td><td>{{ p.get_kind_display }}</td><td>{{ p.amount|money }}</td>
+        <td>{% if p.live_penalty %}{{ p.live_penalty|money }}{% else %}—{% endif %}</td>
+        <td class="status-{{ p.status }}">{{ p.get_status_display }}</td><td>{{ p.paid_at|date:"d.m.Y"|default:"—" }}</td>
+        {% if is_owner %}<td>{% if p.status == 'pending' or p.status == 'overdue' %}
+            <form class="inline" method="post" action="{% url 'estate:payment_confirm' p.pk %}">{% csrf_token %}
+                <input type="date" name="paid_at" value="{% now 'Y-m-d' %}"> <button type="submit">Получено</button></form>{% endif %}</td>{% endif %}
+    </tr>
+    {% empty %}<tr><td colspan="7">График платежей формируется после подписания договора.</td></tr>{% endfor %}
+</table>
+<h2>История</h2>
+{% include 'estate/_history.html' %}
+{% endblock %}

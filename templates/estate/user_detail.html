@@ -1,0 +1,27 @@
+{% extends 'base.html' %}
+{% load estate_tags %}
+{% block title %}{{ person }}{% endblock %}
+{% block content %}
+<h1>{{ person.full_name|default:person.username }}</h1>
+<table class="info">
+    <tr><th>Роль</th><td>{{ person.get_role_display }}</td></tr>
+    <tr><th>Телефон</th><td>{{ person.phone|default:"—" }}</td></tr>
+    <tr><th>E-mail</th><td>{{ person.email|default:"—" }}</td></tr>
+    <tr><th>Зарегистрирован</th><td>{{ person.date_joined|date:"d.m.Y" }}</td></tr>
+</table>
+{% if person.about %}<p>{{ person.about|linebreaksbr }}</p>{% endif %}
+{% if properties %}
+<h2>Объекты владельца</h2>
+<table>
+    <tr><th>Адрес</th><th>Район</th><th>Площадь</th></tr>
+    {% for p in properties %}<tr><td>{% if user.is_manager or p.owner == user %}<a href="{{ p.get_absolute_url }}">{{ p.address }}</a>{% else %}{{ p.address }}{% endif %}</td><td>{{ p.district.name }}</td><td>{{ p.area }} м²</td></tr>{% endfor %}
+</table>
+{% endif %}
+<h2>Договоры</h2>
+<table>
+    <tr><th>Договор</th><th>Объект</th><th>Период</th><th>Статус</th></tr>
+    {% for c in contracts %}<tr><td><a href="{{ c.get_absolute_url }}">{{ c.number }}</a></td><td>{{ c.listing.property.address }}</td>
+        <td>{{ c.start_date|date:"d.m.Y" }} – {{ c.end_date|date:"d.m.Y" }}</td><td class="status-{{ c.status }}">{{ c.get_status_display }}</td></tr>
+    {% empty %}<tr><td colspan="4">Договоров нет.</td></tr>{% endfor %}
+</table>
+{% endblock %}

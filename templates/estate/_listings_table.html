@@ -1,0 +1,18 @@
+{% load estate_tags %}<table>
+    <tr><th>Объявление</th><th>Адрес</th><th>Район</th><th>Тип</th><th>Комнат</th><th>Площадь</th><th>Цена в месяц</th><th>За м²</th><th>Рейтинг</th></tr>
+    {% for l in listings %}
+    <tr>
+        <td><a href="{{ l.get_absolute_url }}">{{ l.title }}</a>{% if l.status != 'published' %} <span class="status-{{ l.status }}">({{ l.get_status_display|lower }})</span>{% endif %}</td>
+        <td>{{ l.property.address }}</td>
+        <td>{{ l.property.district.name }}</td>
+        <td>{{ l.property.type }}</td>
+        <td>{{ l.property.rooms_display }}</td>
+        <td>{{ l.property.area }} м²</td>
+        <td>{{ l.price|money }}</td>
+        <td>{{ l.price_m2|floatformat:0 }}</td>
+        <td>{{ l.rating|stars }}</td>
+    </tr>
+    {% empty %}
+    <tr><td colspan="9">Объявлений не найдено.</td></tr>
+    {% endfor %}
+</table>

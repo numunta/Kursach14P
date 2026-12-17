@@ -1,0 +1,35 @@
+{% extends 'base.html' %}
+{% load estate_tags %}
+{% block title %}Кабинет владельца{% endblock %}
+{% block content %}
+<h1>Кабинет владельца</h1>
+<p><a href="{% url 'estate:property_add' %}">+ Добавить объект</a> | <a href="{% url 'estate:property_list' %}">Мои объекты ({{ objects }})</a> | <a href="{% url 'estate:listing_manage' %}">Мои объявления</a></p>
+{% include 'accounts/_notifications.html' %}
+
+<h2>Объявления</h2>
+<p>Черновиков: {{ stats.draft }}, на модерации: {{ stats.review }}, опубликовано: {{ stats.published }}, сдано: {{ stats.rented }}.
+Получено в этом месяце: {{ income_month.rent|default_if_none:0|money }}{% if income_month.penalty %} + пеня {{ income_month.penalty|money }}{% endif %}.</p>
+
+<h2>Новые заявки</h2>
+<table>
+    <tr><th>Объект</th><th>Арендатор</th><th>Заселение</th><th>Срок</th><th>Подана</th></tr>
+    {% for a in new_applications %}<tr><td><a href="{{ a.get_absolute_url }}">{{ a.listing.property.address }}</a></td><td>{{ a.tenant }}</td><td>{{ a.desired_start|date:"d.m.Y" }}</td><td>{{ a.term_months }} мес.</td><td>{{ a.created_at|date:"d.m.Y" }}</td></tr>
+    {% empty %}<tr><td colspan="5">Новых заявок нет.</td></tr>{% endfor %}
+</table>
+
+<h2>Платежи к подтверждению (просрочены и ближайшие 7 дней)</h2>
+<table>
+    <tr><th>Срок</th><th>Договор</th><th>Арендатор</th><th>Сумма</th><th>Пеня</th><th>Статус</th></tr>
+    {% for p in to_confirm %}<tr><td>{{ p.due_date|date:"d.m.Y" }}</td><td><a href="{{ p.contract.get_absolute_url }}">{{ p.contract.number }}</a></td><td>{{ p.contract.tenant.short_name }}</td>
+        <td>{{ p.amount|money }}</td><td>{% if p.live_penalty %}{{ p.live_penalty|money }}{% else %}—{% endif %}</td><td class="status-{{ p.status }}">{{ p.get_status_display }}</td></tr>
+    {% empty %}<tr><td colspan="6">Нет платежей к подтверждению.</td></tr>{% endfor %}
+</table>
+
+<h2>Действующие договоры</h2>
+<table>
+    <tr><th>Договор</th><th>Объект</th><th>Арендатор</th><th>Период</th><th>Плата</th><th>Статус</th></tr>
+    {% for c in contracts %}<tr><td><a href="{{ c.get_absolute_url }}">{{ c.number }}</a></td><td>{{ c.listing.property.address }}</td><td>{{ c.tenant.short_name }}</td>
+        <td>{{ c.start_date|date:"d.m.Y" }} – {{ c.end_date|date:"d.m.Y" }}</td><td>{{ c.monthly_price|money }}</td><td class="status-{{ c.status }}">{{ c.get_status_display }}</td></tr>
+    {% empty %}<tr><td colspan="6">Договоров нет.</td></tr>{% endfor %}
+</table>
+{% endblock %}

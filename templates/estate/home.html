@@ -1,0 +1,25 @@
+{% extends 'base.html' %}
+{% load estate_tags %}
+{% block content %}
+<h1>Система аренды недвижимости</h1>
+<p>Свободно объектов: {{ counts.free }}, сдано: {{ counts.rented }}, владельцев: {{ counts.owners }}.
+{% if not user.is_authenticated %}<a href="{% url 'accounts:register' %}">Зарегистрируйтесь</a>, чтобы подать заявку на аренду или разместить свой объект.{% endif %}</p>
+
+<form class="filter" method="get" action="{% url 'estate:listing_list' %}">
+    <p><label>Найти</label> <input type="text" name="q" size="40" placeholder="адрес, район, заголовок"></p>
+    <p><label>Цена до</label> <input type="number" name="price_max" min="0" step="1000"></p>
+    <button type="submit">Искать</button>
+</form>
+
+<h2>Новые объявления</h2>
+{% include 'estate/_listings_table.html' with listings=new %}
+
+<h2>Самые выгодные по цене за м²</h2>
+{% include 'estate/_listings_table.html' with listings=cheap %}
+
+<h2>Районы</h2>
+<table>
+    <tr><th>Район</th><th>Свободных объявлений</th><th>Средняя цена</th></tr>
+    {% for d in districts %}<tr><td><a href="{% url 'estate:listing_list' %}?district={{ d.pk }}">{{ d.name }}</a></td><td>{{ d.n }}</td><td>{{ d.avg_price|default_if_none:0|money }}</td></tr>{% endfor %}
+</table>
+{% endblock %}

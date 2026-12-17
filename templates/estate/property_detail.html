@@ -1,0 +1,32 @@
+{% extends 'base.html' %}
+{% load estate_tags %}
+{% block title %}{{ prop.address }}{% endblock %}
+{% block content %}
+<h1>{{ prop.address }}</h1>
+{% if is_owner %}<p><a href="{% url 'estate:property_edit' prop.pk %}">Изменить</a> | <a href="{% url 'estate:property_delete' prop.pk %}">Удалить</a> |
+<a href="{% url 'estate:listing_add' prop.pk %}">+ Создать объявление</a></p>{% endif %}
+{% if prop.photo %}<p><img class="photo" src="{{ prop.photo.url }}" alt=""></p>{% endif %}
+<table class="info">
+    <tr><th>Владелец</th><td>{{ prop.owner.full_name }}</td></tr>
+    <tr><th>Тип</th><td>{{ prop.type }}</td></tr>
+    <tr><th>Район</th><td>{{ prop.district }}</td></tr>
+    <tr><th>Площадь</th><td>{{ prop.area }} м²</td></tr>
+    <tr><th>Комнат</th><td>{{ prop.rooms_display }}</td></tr>
+    <tr><th>Этаж</th><td>{{ prop.floor }} из {{ prop.floors_total }}</td></tr>
+    <tr><th>Удобства</th><td>{% for a in prop.amenities.all %}{{ a.name }}{% if not forloop.last %}, {% endif %}{% empty %}—{% endfor %}</td></tr>
+    <tr><th>Рейтинг</th><td>{% if rating.n %}{{ rating.a|stars }} из 5 (отзывов: {{ rating.n }}){% else %}оценок пока нет{% endif %}</td></tr>
+</table>
+{% if prop.description %}<p>{{ prop.description|linebreaksbr }}</p>{% endif %}
+<h2>Объявления по объекту</h2>
+<table>
+    <tr><th>Объявление</th><th>Цена</th><th>Свободно с</th><th>Заявок</th><th>Статус</th></tr>
+    {% for l in listings %}{% if is_owner or l.status == 'published' or l.status == 'rented' %}
+    <tr><td><a href="{{ l.get_absolute_url }}">{{ l.title }}</a></td><td>{{ l.price|money }}</td><td>{{ l.available_from|date:"d.m.Y" }}</td><td>{{ l.n_apps }}</td>
+        <td class="status-{{ l.status }}">{{ l.get_status_display }}</td></tr>{% endif %}
+    {% empty %}<tr><td colspan="5">Объявлений нет.</td></tr>{% endfor %}
+</table>
+<h2>Отзывы</h2>
+{% for r in reviews %}<div class="review"><b>{{ r.tenant.first_name }}</b>, {{ r.created_at|date:"d.m.Y" }}, оценка {{ r.rating }}/5<br>{{ r.text|linebreaksbr }}</div>
+{% empty %}<p>Отзывов пока нет.</p>{% endfor %}
+{% with page=reviews %}{% include 'includes/pagination.html' %}{% endwith %}
+{% endblock %}

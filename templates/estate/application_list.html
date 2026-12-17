@@ -1,0 +1,14 @@
+{% extends 'base.html' %}
+{% block title %}Заявки{% endblock %}
+{% block content %}
+<h1>Заявки на аренду</h1>
+{% include 'includes/filter_form.html' %}
+<table>
+    <tr><th>Подана</th><th>Объект</th><th>Арендатор</th><th>Заселение</th><th>Срок</th><th>Статус</th></tr>
+    {% for a in page %}
+    <tr><td><a href="{{ a.get_absolute_url }}">{{ a.created_at|date:"d.m.Y H:i" }}</a></td><td>{{ a.listing.property.address }}</td><td>{{ a.tenant }}</td>
+        <td>{{ a.desired_start|date:"d.m.Y" }}</td><td>{{ a.term_months }} мес.</td><td class="status-{{ a.status }}">{{ a.get_status_display }}</td></tr>
+    {% empty %}<tr><td colspan="6">Заявок нет.</td></tr>{% endfor %}
+</table>
+{% include 'includes/pagination.html' %}
+{% endblock %}

@@ -1,0 +1,85 @@
+{% extends 'base.html' %}
+{% load estate_tags %}
+{% block title %}{{ listing.title }}{% endblock %}
+{% block content %}
+<h1>{{ listing.title }}</h1>
+{% if prop.photo %}<p><img class="photo" src="{{ prop.photo.url }}" alt=""></p>{% endif %}
+<table class="info">
+    <tr><th>Адрес</th><td>{{ prop.address }}, {{ prop.district }}</td></tr>
+    <tr><th>Тип, площадь</th><td>{{ prop.type }}, {{ prop.area }} м², комнат: {{ prop.rooms_display }}, этаж {{ prop.floor }} из {{ prop.floors_total }}</td></tr>
+    <tr><th>Арендная плата</th><td><b>{{ listing.price|money }}</b> в месяц ({{ listing.price_m2|floatformat:0 }} руб. за м²){% if listing.utilities_included %}, коммунальные включены{% endif %}</td></tr>
+    <tr><th>Залог</th><td>{{ listing.deposit|money }}</td></tr>
+    <tr><th>Минимальный срок</th><td>{{ listing.min_term_months }} мес.</td></tr>
+    <tr><th>Свободно с</th><td>{{ listing.available_from|date:"d.m.Y" }}</td></tr>
+    <tr><th>Животные</th><td>{{ listing.pets_allowed|yesno:"можно,нельзя" }}</td></tr>
+    <tr><th>Удобства</th><td>{% for a in prop.amenities.all %}{{ a.name }}{% if not forloop.last %}, {% endif %}{% empty %}—{% endfor %}</td></tr>
+    <tr><th>Владелец</th><td>{{ prop.owner.short_name }}</td></tr>
+    <tr><th>Рейтинг объекта</th><td>{% if rating.n %}{{ rating.a|stars }} из 5 (отзывов: {{ rating.n }}){% else %}оценок пока нет{% endif %}</td></tr>
+    <tr><th>Статус</th><td class="status-{{ listing.status }}">{{ listing.get_status_display }}</td></tr>
+</table>
+{% if prop.description %}<p>{{ prop.description|linebreaksbr }}</p>{% endif %}
+{% if listing.details %}<p><b>Условия сдачи:</b> {{ listing.details|linebreaksbr }}</p>{% endif %}
+
+{% if user.is_authenticated and listing.status != 'draft' and listing.status != 'review' and listing.status != 'archived' %}
+<form method="post" action="{% url 'estate:favorite_toggle' listing.pk %}">{% csrf_token %}
+    <button type="submit">{% if is_favorite %}Убрать из избранного{% else %}В избранное{% endif %}</button></form>
+{% endif %}
+
+{% if user.is_tenant and listing.status == 'published' %}
+<h2>Подать заявку на аренду</h2>
+{% if my_application and my_application.status == 'new' %}
+    <p>Ваша заявка на рассмотрении: <a href="{{ my_application.get_absolute_url }}">открыть</a>.</p>
+{% else %}
+<form class="edit" method="post" action="{% url 'estate:application_apply' listing.pk %}">{% csrf_token %}
+    {{ apply_form.as_p }}
+    <button type="submit">Отправить заявку</button>
+</form>
+{% endif %}
+{% elif not user.is_authenticated and listing.status == 'published' %}
+<p><a href="{% url 'accounts:login' %}?next={{ request.path }}">Войдите</a> или <a href="{% url 'accounts:register' %}">зарегистрируйтесь</a>, чтобы подать заявку.</p>
+{% endif %}
+
+{% if is_staff %}
+<h2>Управление объявлением</h2>
+{% if listing.moderator_comment and listing.status == 'draft' %}<p class="status-cancelled">Замечания модератора: {{ listing.moderator_comment }}</p>{% endif %}
+<p><a href="{% url 'estate:property_detail' prop.pk %}">Объект</a>
+{% if listing.status == 'draft' or listing.status == 'published' %} | <a href="{% url 'estate:listing_edit' listing.pk %}">Изменить</a>{% endif %}
+{% if listing.status == 'draft' %} | <a href="{% url 'estate:listing_delete' listing.pk %}">Удалить</a>{% endif %}</p>
+{% if listing.status == 'draft' and prop.owner == user %}
+<form method="post" action="{% url 'estate:listing_submit' listing.pk %}">{% csrf_token %}<button type="submit">Отправить на модерацию</button></form>
+{% endif %}
+{% if listing.status == 'review' and user.is_manager %}
+<form method="post" action="{% url 'estate:listing_approve' listing.pk %}">{% csrf_token %}<button type="submit">Одобрить и опубликовать</button></form>
+<form class="filter" method="post" action="{% url 'estate:listing_reject' listing.pk %}">{% csrf_token %}
+    <p>{{ comment_form.comment.label_tag }} {{ comment_form.comment }}</p><button type="submit">Вернуть на доработку</button></form>
+{% endif %}
+{% if listing.status == 'published' %}
+<form method="post" action="{% url 'estate:listing_archive' listing.pk %}">{% csrf_token %}<button type="submit" onclick="return confirm('Снять объявление с публикации? Заявки на рассмотрении будут отклонены.')">В архив</button></form>
+{% endif %}
+
+<h3>Заявки по объявлению</h3>
+<table>
+    <tr><th>Арендатор</th><th>Заселение</th><th>Срок</th><th>Подана</th><th>Статус</th></tr>
+    {% for a in applications %}<tr><td><a href="{{ a.get_absolute_url }}">{{ a.tenant }}</a></td><td>{{ a.desired_start|date:"d.m.Y" }}</td><td>{{ a.term_months }} мес.</td>
+        <td>{{ a.created_at|date:"d.m.Y" }}</td><td class="status-{{ a.status }}">{{ a.get_status_display }}</td></tr>
+    {% empty %}<tr><td colspan="5">Заявок нет.</td></tr>{% endfor %}
+</table>
+<h3>История изменений</h3>
+{% include 'estate/_history.html' %}
+{% endif %}
+
+<h2>Отзывы об объекте</h2>
+{% if review_form %}
+<form class="edit" method="post" action="{% url 'estate:review_add' prop.pk %}">{% csrf_token %}
+    <b>Оставить отзыв</b>{{ review_form.as_p }}<button type="submit">Отправить</button></form>
+{% endif %}
+{% for r in reviews %}
+<div class="review"><b>{{ r.tenant.first_name }} {{ r.tenant.last_name|slice:":1" }}.</b>, {{ r.created_at|date:"d.m.Y" }}, оценка {{ r.rating }}/5<br>{{ r.text|linebreaksbr }}</div>
+{% empty %}<p>Отзывов пока нет.</p>{% endfor %}
+{% with page=reviews %}{% include 'includes/pagination.html' %}{% endwith %}
+
+{% if similar %}
+<h2>Другие объявления в районе «{{ prop.district.name }}»</h2>
+{% include 'estate/_listings_table.html' with listings=similar %}
+{% endif %}
+{% endblock %}

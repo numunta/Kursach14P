@@ -1,0 +1,30 @@
+{% extends 'base.html' %}
+{% load estate_tags %}
+{% block title %}Заявка{% endblock %}
+{% block content %}
+<h1>Заявка на «{{ listing.title }}»</h1>
+<table class="info">
+    <tr><th>Объект</th><td><a href="{{ listing.get_absolute_url }}">{{ listing.property.address }}</a></td></tr>
+    <tr><th>Арендатор</th><td>{% if is_staff %}<a href="{{ a.tenant.get_absolute_url }}">{{ a.tenant.full_name }}</a>, тел. {{ a.tenant.phone }}{% else %}{{ a.tenant.full_name }}{% endif %}</td></tr>
+    <tr><th>Желаемое заселение</th><td>{{ a.desired_start|date:"d.m.Y" }}</td></tr>
+    <tr><th>Срок аренды</th><td>{{ a.term_months }} мес. ({{ listing.price|money }} в месяц)</td></tr>
+    <tr><th>Проживающих</th><td>{{ a.residents }}</td></tr>
+    <tr><th>Статус</th><td class="status-{{ a.status }}">{{ a.get_status_display }}</td></tr>
+    {% if a.message %}<tr><th>Сообщение</th><td>{{ a.message|linebreaksbr }}</td></tr>{% endif %}
+    {% if a.response %}<tr><th>Ответ владельца</th><td>{{ a.response }}</td></tr>{% endif %}
+    {% if contract %}<tr><th>Договор</th><td><a href="{{ contract.get_absolute_url }}">{{ contract.number }}</a> ({{ contract.get_status_display|lower }})</td></tr>{% endif %}
+</table>
+
+{% if a.status == 'new' %}
+    {% if is_staff %}
+    <form method="post" action="{% url 'estate:application_approve' a.pk %}">{% csrf_token %}<button type="submit">Одобрить и создать договор</button></form>
+    <form class="filter" method="post" action="{% url 'estate:application_reject' a.pk %}">{% csrf_token %}
+        <p>{{ reject_form.comment.label_tag }} {{ reject_form.comment }}</p><button type="submit">Отклонить</button></form>
+    {% endif %}
+    {% if a.tenant == user %}
+    <form method="post" action="{% url 'estate:application_withdraw' a.pk %}">{% csrf_token %}<button type="submit">Отозвать заявку</button></form>
+    {% endif %}
+{% endif %}
+<h2>История</h2>
+{% include 'estate/_history.html' %}
+{% endblock %}

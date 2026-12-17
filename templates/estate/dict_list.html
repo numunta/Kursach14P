@@ -1,0 +1,26 @@
+{% extends 'base.html' %}
+{% block title %}Справочники{% endblock %}
+{% block content %}
+<h1>Справочники</h1>
+<h2>Районы</h2>
+<p><a href="{% url 'estate:dict_add' 'district' %}">+ Добавить район</a></p>
+<table>
+    <tr><th>Город</th><th>Район</th><th>Объектов</th><th></th></tr>
+    {% for d in districts %}<tr><td>{{ d.city }}</td><td>{{ d.name }}</td><td>{{ d.n }}</td>
+        <td><a href="{% url 'estate:dict_edit' 'district' d.pk %}">изменить</a> | <a href="{% url 'estate:dict_delete' 'district' d.pk %}">удалить</a></td></tr>{% endfor %}
+</table>
+<h2>Типы недвижимости</h2>
+<p><a href="{% url 'estate:dict_add' 'type' %}">+ Добавить тип</a></p>
+<table>
+    <tr><th>Название</th><th>Объектов</th><th></th></tr>
+    {% for t in types %}<tr><td>{{ t.name }}</td><td>{{ t.n }}</td>
+        <td><a href="{% url 'estate:dict_edit' 'type' t.pk %}">изменить</a> | <a href="{% url 'estate:dict_delete' 'type' t.pk %}">удалить</a></td></tr>{% endfor %}
+</table>
+<h2>Удобства</h2>
+<p><a href="{% url 'estate:dict_add' 'amenity' %}">+ Добавить удобство</a></p>
+<table>
+    <tr><th>Название</th><th>Объектов</th><th></th></tr>
+    {% for a in amenities %}<tr><td>{{ a.name }}</td><td>{{ a.n }}</td>
+        <td><a href="{% url 'estate:dict_edit' 'amenity' a.pk %}">изменить</a> | <a href="{% url 'estate:dict_delete' 'amenity' a.pk %}">удалить</a></td></tr>{% endfor %}
+</table>
+{% endblock %}

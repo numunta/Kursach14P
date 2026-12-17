@@ -1,0 +1,13 @@
+{% extends 'base.html' %}
+{% block title %}Пользователи{% endblock %}
+{% block content %}
+<h1>Пользователи</h1>
+{% include 'includes/filter_form.html' %}
+<table>
+    <tr><th>ФИО</th><th>Логин</th><th>Роль</th><th>Телефон</th><th>E-mail</th><th>Объектов</th><th>Договоров</th></tr>
+    {% for u in page %}
+    <tr><td><a href="{{ u.get_absolute_url }}">{{ u.full_name|default:u.username }}</a></td><td>{{ u.username }}</td><td>{{ u.get_role_display }}</td><td>{{ u.phone }}</td><td>{{ u.email }}</td><td>{{ u.properties_count }}</td><td>{{ u.contracts_count }}</td></tr>
+    {% empty %}<tr><td colspan="7">Не найдено.</td></tr>{% endfor %}
+</table>
+{% include 'includes/pagination.html' %}
+{% endblock %}

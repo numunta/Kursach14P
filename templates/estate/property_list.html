@@ -1,0 +1,16 @@
+{% extends 'base.html' %}
+{% block title %}Объекты{% endblock %}
+{% block content %}
+<h1>{% if user.is_manager %}Все объекты недвижимости{% else %}Мои объекты{% endif %}</h1>
+{% if user.is_owner %}<p><a href="{% url 'estate:property_add' %}">+ Добавить объект</a></p>{% endif %}
+<form class="filter" method="get"><p><label>Поиск</label> <input type="text" name="q" value="{{ q }}"></p>
+    <button type="submit">Найти</button> <a href="{{ request.path }}">сбросить</a></form>
+<table>
+    <tr><th>Адрес</th>{% if user.is_manager %}<th>Владелец</th>{% endif %}<th>Тип</th><th>Район</th><th>Площадь</th><th>Комнат</th><th>Объявлений</th><th>Договоров</th></tr>
+    {% for p in page %}
+    <tr><td><a href="{{ p.get_absolute_url }}">{{ p.address }}</a></td>{% if user.is_manager %}<td>{{ p.owner.short_name }}</td>{% endif %}
+        <td>{{ p.type }}</td><td>{{ p.district.name }}</td><td>{{ p.area }} м²</td><td>{{ p.rooms_display }}</td><td>{{ p.listings_count }}</td><td>{{ p.active_contracts }}</td></tr>
+    {% empty %}<tr><td colspan="8">Объектов нет.</td></tr>{% endfor %}
+</table>
+{% include 'includes/pagination.html' %}
+{% endblock %}

@@ -1,0 +1,23 @@
+{% extends 'base.html' %}
+{% load estate_tags %}
+{% block title %}Кабинет менеджера{% endblock %}
+{% block content %}
+<h1>Кабинет менеджера</h1>
+<p>Свободно: {{ counts.free }} | сдано: {{ counts.rented }} | действующих договоров: {{ counts.contracts }} | заявок на рассмотрении: {{ counts.applications }} | просроченных платежей: <b>{{ counts.overdue }}</b></p>
+<p><a href="{% url 'reports:dashboard' %}">Отчёты</a> | <a href="{% url 'estate:user_list' %}">Пользователи</a> | <a href="{% url 'estate:log_list' %}">Журнал операций</a></p>
+{% include 'accounts/_notifications.html' %}
+
+<h2>Объявления на модерации</h2>
+<table>
+    <tr><th>Объявление</th><th>Владелец</th><th>Район</th><th>Цена</th></tr>
+    {% for l in review %}<tr><td><a href="{{ l.get_absolute_url }}">{{ l.title }}</a></td><td>{{ l.property.owner.short_name }}</td><td>{{ l.property.district.name }}</td><td>{{ l.price|money }}</td></tr>
+    {% empty %}<tr><td colspan="4">Нет объявлений на модерации.</td></tr>{% endfor %}
+</table>
+
+<h2>Просроченные платежи</h2>
+<table>
+    <tr><th>Срок</th><th>Договор</th><th>Арендатор</th><th>Объект</th><th>Сумма</th></tr>
+    {% for p in overdue %}<tr><td>{{ p.due_date|date:"d.m.Y" }}</td><td><a href="{{ p.contract.get_absolute_url }}">{{ p.contract.number }}</a></td><td>{{ p.contract.tenant.short_name }}</td><td>{{ p.contract.listing.property.address }}</td><td>{{ p.amount|money }}</td></tr>
+    {% empty %}<tr><td colspan="5">Просрочек нет.</td></tr>{% endfor %}
+</table>
+{% endblock %}

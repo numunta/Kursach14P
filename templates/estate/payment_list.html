@@ -1,0 +1,20 @@
+{% extends 'base.html' %}
+{% load estate_tags %}
+{% block title %}Платежи{% endblock %}
+{% block content %}
+<h1>Платежи</h1>
+{% include 'includes/filter_form.html' %}
+<table>
+    <tr><th>Срок</th><th>Договор</th><th>Объект</th><th>Арендатор</th><th>Вид</th><th>Сумма</th><th>Пеня</th><th>Статус</th>{% if user.is_owner or user.is_manager %}<th></th>{% endif %}</tr>
+    {% for p in page %}
+    <tr><td>{{ p.due_date|date:"d.m.Y" }}</td><td><a href="{{ p.contract.get_absolute_url }}">{{ p.contract.number }}</a></td><td>{{ p.contract.listing.property.address }}</td>
+        <td>{{ p.contract.tenant.short_name }}</td><td>{{ p.get_kind_display }}</td><td>{{ p.amount|money }}</td><td>{% if p.live_penalty %}{{ p.live_penalty|money }}{% else %}—{% endif %}</td>
+        <td class="status-{{ p.status }}">{{ p.get_status_display }}</td>
+        {% if user.is_owner or user.is_manager %}<td>{% if p.status == 'pending' or p.status == 'overdue' %}
+            <form class="inline" method="post" action="{% url 'estate:payment_confirm' p.pk %}">{% csrf_token %}
+                <input type="hidden" name="paid_at" value="{% now 'Y-m-d' %}"><input type="hidden" name="next" value="{{ request.get_full_path }}"><button type="submit">Получено</button></form>{% endif %}</td>{% endif %}
+    </tr>
+    {% empty %}<tr><td colspan="9">Платежей нет.</td></tr>{% endfor %}
+</table>
+{% include 'includes/pagination.html' %}
+{% endblock %}
